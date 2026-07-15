@@ -1,0 +1,31 @@
+from marshmallow import Schema, fields
+from sqlalchemy.ext.hybrid import hybrid_property
+from config import bcrypt, db
+
+class User(db.Model):
+    __tablename__="users"
+    id=db.Column(db.Integer, primary_key=True)
+    username=db.Column(db.String)
+    _password_hash=db.Column(db.String)
+
+    @hybrid_property
+    def password_hash(self):
+        raise Exception("Password hashes may not be viewed.")
+
+    @password_hash.setter
+    def password_hash(self, raw_password):
+        hashed=bcrypt.generate_password_hash(raw_password.encode("utf-8"))
+        self._password_hash=hashed.decode("utf-8")
+
+    def authenticate(self, candidate_password):
+        return bcrypt.check_password_hash(
+            self._password_hash,
+            candidate_password.encode("utf-8")
+        )
+
+    def __repr__(self):
+        return f"<User username={self.username!r} id={self.id}>"
+
+class UserSchema(Schema):
+    id=fields.Int()
+    username=fields.Str()
